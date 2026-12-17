@@ -1,0 +1,53 @@
+name: Build MKD Android APK v34.9
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare web assets, offline fonts and Capacitor plugins
+        run: |
+          mkdir -p www/fonts
+          cp -f *.html *.js *.json www/ 2>/dev/null || true
+          curl -sL "https://github.com" -o www/fonts/MarckScript-Regular.woff2 || true
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor-community/text-to-speech@6
+          npx cap init "МКД и Лисёнок" "ru.mkd.fox.assistant" --web-dir="www"
+          npx cap add android
+
+      - name: Configure Android permissions and local HTTP access
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          PERMS='<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.BLUETOOTH" />\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />'
+          sed -i "s|<application|$PERMS\n    <application android:usesCleartextTraffic=\"true\"|" $MANIFEST
+
+      - name: Build Android Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload ready APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MKD-Fox-v34.9-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+# END_OF_MKD_APK_BUILD_YML_V34_9_OK
