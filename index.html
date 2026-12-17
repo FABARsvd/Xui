@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>МКД и Лисёнок v34.9</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  @font-face {
+    font-family: 'MagicScriptLocal';
+    src: url('fonts/MarckScript-Regular.woff2') format('woff2');
+    font-display: swap;
+  }
+  :root {
+    --panel-alpha: 0.88;
+    --app-font: system-ui, -apple-system, sans-serif;
+    --safe-top: max(8px, env(safe-area-inset-top));
+  }
+  body.font-cursive {
+    --app-font: 'MagicScriptLocal', 'Segoe Script', cursive;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden; background: #000; color: #ffe9d2;
+    font-family: var(--app-font); user-select: none;
+  }
+  #sky { position: fixed; inset: 0; z-index: 0; touch-action: none; }
+  #camBg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; display: none; opacity: 0.45; }
+
+  #topbar {
+    position: fixed; top: var(--safe-top); left: 0; right: 0; z-index: 12; display: flex;
+    gap: 6px; padding: 4px 8px; overflow-x: auto; background: rgba(5,5,16,0.82);
+  }
+  .btn {
+    flex: 0 0 auto; padding: 7px 11px; border-radius: 18px; border: 1.5px solid #5a4aa0;
+    background: #141433; color: #ffe9d2; font-size: 12.5px; cursor: pointer; font-family: inherit;
+  }
+  .btn.on { border-color: #4dd7ff; box-shadow: 0 0 10px rgba(77,215,255,0.5); background: #1a244d; }
+
+  #foxBanner {
+    position: fixed; top: calc(var(--safe-top) + 42px); left: 8px; right: 62px; z-index: 10;
+    display: flex; gap: 8px; align-items: center; padding: 7px 10px;
+    background: rgba(20,14,40, var(--panel-alpha)); border: 1.5px solid #ffb347; border-radius: 14px;
+  }
+  #foxLine { font-size: 13.5px; flex: 1; min-height: 18px; line-height: 1.25; }
+  select, input[type=range], input[type=text], input[type=password] {
+    background: #1c1c3a; color: #ffe9d2; border: 1px solid #5a4aa0;
+    border-radius: 8px; padding: 5px 7px; font-size: 13px; font-family: inherit;
+  }
+
+  #loadWrap {
+    position: fixed; right: 8px; top: calc(var(--safe-top) + 42px); z-index: 12; width: 48px; height: 48px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  #loadInner {
+    width: 38px; height: 38px; border-radius: 50%; background: #0b0b1e;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+  }
+  #loadTxt { font-size: 9.5px; font-weight: 700; }
+  #fpsTxt { font-size: 7.5px; color: #aaa; margin-top: 1px; }
+
+  #aiBar {
+    position: fixed; top: calc(var(--safe-top) + 98px); left: 8px; right: 8px; z-index: 9;
+    display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px; align-items: center;
+  }
+  .chip {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 5px 9px;
+    border: 1.5px solid; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+    background: rgba(16,16,38, var(--panel-alpha)); opacity: 0.48;
+  }
+  .chip.active { opacity: 1; }
+  .chip.selected { background: rgba(34,34,74,0.95); }
+  .chip.ready { box-shadow: 0 0 12px currentColor, inset 0 0 6px currentColor; opacity: 1; }
+  @keyframes pulseNeon {
+    0% { box-shadow: 0 0 8px currentColor; transform: scale(1); }
+    50% { box-shadow: 0 0 22px currentColor, 0 0 32px currentColor; transform: scale(1.04); }
+    100% { box-shadow: 0 0 8px currentColor; transform: scale(1); }
+  }
+  .chip.speaking { animation: pulseNeon 0.75s infinite ease-in-out; opacity: 1; }
+
+  .notes {
+    background: none; border: 1px solid #666; border-radius: 7px;
+    font-size: 12px; opacity: 0.4; cursor: pointer; padding: 1px 5px; color: #fff;
+  }
+  .notes.on { opacity: 1; border-color: #ffd24d; box-shadow: 0 0 8px #ffd24d; }
+  #workspace {
+    position: fixed; top: calc(var(--safe-top) + 140px); bottom: 58px; left: 8px; right: 8px; z-index: 6;
+    display: flex; flex-direction: column;
+  }
+  #workspace.hidden { display: none; }
+
+  #singleView {
+    flex: 1; background: rgba(14,14,34, var(--panel-alpha)); border: 1.5px solid #3a3a7a;
+    border-radius: 14px; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  }
+  #singleView.relax-glow { border-color: #c77dff; box-shadow: 0 0 18px rgba(199,125,255,0.35); }
+  #singleHeader {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #ffb347; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;
+  }
+
+  #cols { flex: 1; display: none; gap: 8px; overflow: auto; }
+  #cols.show { display: flex; }
+  #cols.stack { flex-direction: column; }
+  #cols.row, #cols.auto { flex-direction: row; }
+  .col {
+    flex: 1 1 0; min-width: 145px; background: rgba(16,16,38, var(--panel-alpha)); border-radius: 12px;
+    padding: 7px; overflow-y: auto; border: 1px solid #2a2a5a;
+  }
+  .colTitle { font-weight: 700; font-size: 0.95em; margin-bottom: 5px; display: flex; justify-content: space-between; }
+
+  .msg {
+    background: rgba(30,30,66,0.92); border-radius: 10px; padding: 8px 10px; margin: 4px 0;
+    font-size: 1em; line-height: 1.42; word-wrap: break-word; user-select: text;
+  }
+  .msg.fox { background: rgba(58,36,8,0.92); border: 1px solid rgba(255,179,71,0.4); }
+  .msg.user { background: rgba(25,52,78,0.92); border: 1px solid rgba(77,215,255,0.35); text-align: right; }
+
+  #inputbar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 12; display: flex;
+    gap: 6px; padding: 8px; background: rgba(5,5,16,0.88); align-items: center;
+  }
+  #userInput {
+    flex: 1; background: #141433; border: 1.5px solid #5a4aa0; border-radius: 12px;
+    color: #ffe9d2; padding: 9px 10px; font-size: 14px; outline: none; font-family: inherit;
+  }
+  #btnSay {
+    padding: 9px 15px; border-radius: 12px; border: none; background: #4dd7ff;
+    color: #04121a; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit;
+  }
+
+  .win {
+    position: fixed; inset: 4% 3%; z-index: 30; background: #10102a;
+    border: 1.5px solid #5a4aa0; border-radius: 16px; padding: 14px; overflow-y: auto; display: none;
+  }
+  .win.open { display: block; }
+  .win h3 { margin: 14px 0 6px; color: #ffb347; font-size: 15px; border-bottom: 1px solid #2c2c5c; padding-bottom: 4px; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .row label { min-width: 125px; font-size: 13px; flex: 1; }
+  .val { min-width: 58px; text-align: right; font-size: 12.5px; color: #4dd7ff; font-weight: 600; }
+  .help-q {
+    width: 22px; height: 22px; border-radius: 50%; border: 1px solid #ffb347; background: rgba(255,179,71,0.15);
+    color: #ffb347; font-size: 12px; font-weight: 700; cursor: pointer; flex: 0 0 auto;
+  }
+  .close {
+    position: sticky; top: 0; float: right; background: #1e1e48; border: 1px solid #5a4aa0;
+    border-radius: 50%; width: 30px; height: 30px; color: #ffe9d2; font-size: 16px; cursor: pointer; z-index: 5;
+  }
+  .font-preview {
+    padding: 8px 10px; border-radius: 10px; background: rgba(255,179,71,0.1);
+    border: 1px dashed #ffb347; font-size: 17px; color: #ffe9d2; margin: 6px 0;
+  }
+  .zatyk-box {
+    position: fixed; left: 5%; right: 5%; bottom: 70px; z-index: 80; background: rgba(28,10,16,0.97);
+    border: 2px solid #ff4d4d; border-radius: 14px; padding: 12px; box-shadow: 0 0 24px rgba(255,77,77,0.45);
+    display: none; font-size: 13px; line-height: 1.4;
+  }
+  .zatyk-box.show { display: block; }
+
+  #bootDiag {
+    position: fixed; inset: 4% 3%; z-index: 99; background: rgba(8, 10, 26, 0.97);
+    border: 2px solid #4dd7ff; border-radius: 16px; padding: 14px; display: flex; flex-direction: column;
+    box-shadow: 0 0 30px rgba(0,0,0,0.9);
+  }
+  #bootDiag.err { border-color: #ff4d4d; }
+  #bootDiag.hidden { display: none; }
+  #bootTitle {
+    font-size: 15px; font-weight: 700; color: #4dd7ff; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  #bootDiag.err #bootTitle { color: #ff4d4d; }
+  #bootLog {
+    flex: 1; overflow-y: auto; font-family: monospace; font-size: 12px; line-height: 1.45;
+    background: #040510; padding: 10px; border-radius: 10px; border: 1px solid #282855; white-space: pre-wrap;
+  }
+  #bootActions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div id="bootDiag">
+  <div id="bootTitle">
+    <span id="bootStatusHdr">🩺 САМОДИАГНОСТИКА / SELF-DIAGNOSTICS...</span>
+    <span id="bootTimer" style="font-size:12px;color:#aaa;"></span>
+  </div>
+  <div id="bootLog">Запуск проверки модулей / Starting module check...</div>
+  <div id="bootActions">
+    <button class="btn" id="btnBootCopy">📋 Копировать</button>
+    <button class="btn on" id="btnBootClose">Продолжить ✓</button>
+  </div>
+</div>
+
+<video id="camBg" autoplay playsinline muted></video>
+<canvas id="sky"></canvas>
+
+<div id="topbar">
+  <button class="btn" id="btnViewMode">🪟 Окно</button>
+  <button class="btn" id="btnHideChat">💬 Чат</button>
+  <button class="btn" id="btnHideFox">🦊 Скрыть Лиса</button>
+  <button class="btn" id="btnMic">MIC 🎙</button>
+  <button class="btn" id="btnTts">TTS 🔊</button>
+  <button class="btn" id="btnCam">CAM 📷</button>
+  <button class="btn" id="btnGyro">ГИРО</button>
+  <button class="btn" id="btnPlayerOpen">🎵 Плеер</button>
+  <button class="btn" id="btnDiagOpen">🩺</button>
+  <button class="btn" id="btnSettings">⚙️</button>
+</div>
+
+<div id="foxBanner">
+  <span id="foxMoodIcon">🦊</span>
+  <div id="foxLine">Лисёнок: просыпаюсь и проверяю звёзды...</div>
+  <div id="maskSlot"></div>
+</div>
+
+<div id="loadWrap" title="Нагрузка и % кадров">
+  <div id="loadRing" style="width:100%;height:100%;border-radius:50%;background:conic-gradient(#39e75f 0%,rgba(255,255,255,0.12) 0deg)">
+    <div id="loadInner">
+      <span id="loadTxt">0%</span>
+      <span id="fpsTxt">100%к</span>
+    </div>
+  </div>
+</div>
+
+<div id="aiBar"></div>
+
+<div id="workspace">
+  <div id="singleView">
+    <div id="singleHeader">
+      <span id="singleTitle">🦊 Лисёнок · Единое окно</span>
+      <span id="singleHint" style="font-size:11px;color:#aaa;">Щипок 2 пальцами = шрифт</span>
+    </div>
+    <div id="singleBody"></div>
+  </div>
+  <div id="cols"></div>
+</div>
+
+<div id="zatykBox" class="zatyk-box"></div>
+
+<div id="inputbar">
+  <button class="btn" id="btnRelax">🌌 Релакс</button>
+  <input id="userInput" placeholder="Спроси Лисёнка или Совет ИИ...">
+  <button id="btnSay">OK</button>
+</div>
+
+<div class="win" id="winSettings">
+  <button class="close" id="btnSetClose">✕</button>
+  <div id="settingsBody"></div>
+</div>
+
+<div class="win" id="winPlayer">
+  <button class="close" id="btnPlayerClose">✕</button>
+  <h3>🎵 Плеер (Авто-DTS + Светомузыка)</h3>
+  <div class="row">
+    <input type="file" id="playerFile" accept="audio/*">
+    <button class="btn on" id="btnDtsPanel">🎧 Панель DTS / Эквалайзер</button>
+  </div>
+  <audio id="audioEl" controls style="width:100%;margin-top:10px"></audio>
+  <div id="playerInfo" style="margin-top:8px;font-size:12.5px;color:#ffdca8;"></div>
+</div>
+
+<script src="diag.js"></script>
+<script src="self_help.js"></script>
+<script src="lang.js"></script>
+<script src="quotes.js"></script>
+<script src="fox_brain.js"></script>
+<script src="swarm.js"></script>
+<script src="voice.js"></script>
+<script src="stars_engine.js"></script>
+<script src="fox_renderer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+<!-- END_OF_INDEX_HTML_V34_9_OK -->

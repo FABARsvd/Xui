@@ -1,0 +1,8 @@
+{
+  "name": "МКД и Лисёнок",
+  "short_name": "МКД Лисёнок",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#050510"
+}
